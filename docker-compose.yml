@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  shortener-service:
+    build: 
+      context: ./services/shortener-service
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - BASE_URL=http://localhost:3002
+    networks:
+      - url-shortener-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  redirect-service:
+    build:
+      context: ./services/redirect-service
+      dockerfile: Dockerfile
+    ports:
+      - "3002:3002"
+    networks:
+      - url-shortener-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    environment:
+      - REACT_APP_SHORTENER_API=http://localhost:3001
+    depends_on:
+      - shortener-service
+      - redirect-service
+    networks:
+      - url-shortener-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  url-shortener-network:
+    driver: bridge

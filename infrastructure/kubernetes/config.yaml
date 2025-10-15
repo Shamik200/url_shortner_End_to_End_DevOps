@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: url-shortener-config
+data:
+  mongodb_uri: "mongodb://mongodb-service:27017/urlshortener"
+  base_url: "http://url-shortener.example.com"
+  shortener_api_url: "http://shortener-service"

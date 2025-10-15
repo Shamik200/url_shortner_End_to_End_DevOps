@@ -1,0 +1,34 @@
+# Node
+node_modules/
+
+# Runtime database
+*.sqlite
+
+# Local env files
+.env
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build output
+/frontend/build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VSCode
+.vscode/
+
+# Docker
+docker-compose.override.yml
+
+# Secrets and keys
+*.pem
+*.key
+
+# Editor swap files
+*~
+*.swp

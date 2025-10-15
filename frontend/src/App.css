@@ -1,0 +1,63 @@
+.App {
+  text-align: center;
+  padding: 2rem;
+}
+
+.App-header {
+  margin-bottom: 2rem;
+}
+
+.shorten-form {
+  display: flex;
+  gap: 1rem;
+  max-width: 600px;
+  margin: 0 auto;
+  margin-bottom: 2rem;
+}
+
+.shorten-form input {
+  flex: 1;
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+.shorten-form button {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  background-color: #0066cc;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.shorten-form button:disabled {
+  background-color: #ccc;
+}
+
+.error {
+  color: red;
+  margin: 1rem 0;
+}
+
+.urls-list {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.url-item {
+  border: 1px solid #ccc;
+  padding: 1rem;
+  margin: 1rem 0;
+  text-align: left;
+  border-radius: 4px;
+}
+
+.url-item a {
+  color: #0066cc;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.url-item a:hover {
+  text-decoration: underline;
+}
