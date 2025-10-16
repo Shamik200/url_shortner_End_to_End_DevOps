@@ -12,9 +12,12 @@ spec:
       labels:
         app: redirect-service
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
       - name: redirect-service
-        image: ${REGISTRY}/redirect-service:latest
+        image: redirect-service:latest
+        imagePullPolicy: IfNotPresent
         securityContext:
           runAsNonRoot: true
           runAsUser: 1000
@@ -39,6 +42,21 @@ spec:
             port: 3002
           initialDelaySeconds: 5
           periodSeconds: 10
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        emptyDir: {}
+      initContainers:
+      - name: init-perms
+        image: busybox
+        command: ["sh", "-c", "mkdir -p /data && chown -R 1000:1000 /data || true"]
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+        - name: data
+          mountPath: /data
 ---
 apiVersion: v1
 kind: Service

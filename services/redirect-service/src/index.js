@@ -9,12 +9,28 @@ const port = process.env.PORT || 3002;
 app.use(cors());
 app.use(express.json());
 
-// Setup SQLite database
-const sequelize = new Sequelize({
-  dialect: 'sqlite',
-  storage: './urls.sqlite',
-  logging: false
-});
+// Health probe
+app.get('/health', (req, res) => res.sendStatus(200));
+
+// Setup database: prefer DATABASE_URL (Postgres) in production, fallback to sqlite for local dev
+let sequelize;
+if (process.env.DATABASE_URL) {
+  sequelize = new Sequelize(process.env.DATABASE_URL, {
+    dialect: 'postgres',
+    protocol: 'postgres',
+    logging: false,
+    dialectOptions: {
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
+    }
+  });
+} else {
+  const sqliteStorage = process.env.SQLITE_STORAGE || '/data/urls.sqlite';
+  sequelize = new Sequelize({
+    dialect: 'sqlite',
+    storage: sqliteStorage,
+    logging: false
+  });
+}
 
 // Define URL model
 const URL = sequelize.define('URL', {
@@ -29,8 +45,18 @@ const URL = sequelize.define('URL', {
   }
 });
 
-// Initialize database
-sequelize.sync();
+
+async function start() {
+  await sequelize.sync();
+  app.listen(port, () => {
+    console.log(`Redirect service running on port ${port}`);
+  });
+}
+
+start().catch(err => {
+  console.error('Failed to start redirect service:', err);
+  process.exit(1);
+});
 
 // Redirect to original URL
 app.get('/:shortCode', async (req, res) => {
@@ -51,6 +77,3 @@ app.get('/:shortCode', async (req, res) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`Redirect service running on port ${port}`);
-});

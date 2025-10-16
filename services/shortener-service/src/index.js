@@ -10,12 +10,30 @@ const port = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-// Setup SQLite database
-const sequelize = new Sequelize({
-  dialect: 'sqlite',
-  storage: './urls.sqlite',
-  logging: false
-});
+// Health probe
+app.get('/health', (req, res) => res.sendStatus(200));
+
+// Setup database: prefer DATABASE_URL (Postgres) in production, fallback to sqlite for local dev
+let sequelize;
+if (process.env.DATABASE_URL) {
+  // Example: postgres://user:pass@host:5432/dbname
+  sequelize = new Sequelize(process.env.DATABASE_URL, {
+    dialect: 'postgres',
+    protocol: 'postgres',
+    logging: false,
+    dialectOptions: {
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
+    }
+  });
+} else {
+  // store sqlite DB in /data inside the container (mounted as emptyDir in k8s)
+  const sqliteStorage = process.env.SQLITE_STORAGE || '/data/urls.sqlite';
+  sequelize = new Sequelize({
+    dialect: 'sqlite',
+    storage: sqliteStorage,
+    logging: false
+  });
+}
 
 // Define URL model
 const URL = sequelize.define('URL', {
@@ -30,8 +48,18 @@ const URL = sequelize.define('URL', {
   }
 });
 
-// Initialize database
-sequelize.sync();
+// Initialize database and start server after sync
+async function start() {
+  await sequelize.sync();
+  app.listen(port, () => {
+    console.log(`Shortener service running on port ${port}`);
+  });
+}
+
+start().catch(err => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
 
 // Create short URL
 app.post('/api/shorten', async (req, res) => {
@@ -70,6 +98,3 @@ app.get('/api/urls', async (req, res) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`Shortener service running on port ${port}`);
-});

@@ -1,0 +1,23 @@
+node_modules
+npm-debug.log
+.env
+urls.sqlite
+dist
+build
+.DS_Store
+.git
+
+# Logs
+logs
+*.log
+
+# OS files
+Thumbs.db
+Desktop.ini
+
+# Optional npm cache
+.npm
+
+# Docker
+Dockerfile
+.dockerignore

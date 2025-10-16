@@ -12,6 +12,9 @@ RUN npm ci
 # Copy application code
 COPY . .
 
+# Ensure /data exists and is writable by the 'node' user
+RUN mkdir -p /data && chown -R node:node /data
+
 # Use non-root user
 USER node
 

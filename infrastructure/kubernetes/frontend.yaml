@@ -12,12 +12,15 @@ spec:
       labels:
         app: frontend
     spec:
+      securityContext:
+        fsGroup: 0
       containers:
       - name: frontend
-        image: ${REGISTRY}/frontend:latest
+        image: frontend:latest
+        imagePullPolicy: IfNotPresent
         securityContext:
-          runAsNonRoot: true
-          runAsUser: 101
+          runAsNonRoot: false
+          runAsUser: 0
         ports:
         - containerPort: 80
         env:
@@ -44,4 +47,5 @@ spec:
   ports:
   - port: 80
     targetPort: 80
-  type: LoadBalancer
+    nodePort: 30080
+  type: NodePort
