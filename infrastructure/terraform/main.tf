@@ -1,57 +1,49 @@
 terraform {
   required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 4.0"
-    }
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = "~> 2.0"
+    null = {
+      source  = "hashicorp/null"
+      version = ">= 3.0.0"
     }
   }
 }
 
-provider "aws" {
-  region = var.aws_region
+// Local-mode Terraform
+// This lightweight configuration runs `kubectl apply -f ../kubernetes`
+// against your local kubeconfig so you can deploy the manifests to
+// a local cluster (minikube, kind, Docker Desktop, etc.) without AWS.
+
+provider "null" {}
+
+variable "kubeconfig" {
+  type    = string
+  default = "~/.kube/config"
+  description = "Path to kubeconfig file to use for kubectl commands"
 }
 
-module "eks" {
-  source          = "terraform-aws-modules/eks/aws"
-  version         = "19.0.0"
-  cluster_name    = var.cluster_name
-  cluster_version = "1.27"
-
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnets
-
-  eks_managed_node_groups = {
-    general = {
-      desired_size = 2
-      min_size     = 1
-      max_size     = 3
-
-      instance_types = ["t3.medium"]
-      capacity_type  = "ON_DEMAND"
-    }
-  }
+variable "apply_manifests" {
+  type    = bool
+  default = true
+  description = "If true, terraform apply will run kubectl apply against the local manifests"
 }
 
-module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "5.0.0"
+resource "null_resource" "apply_k8s" {
+  count = var.apply_manifests ? 1 : 0
 
-  name = "${var.cluster_name}-vpc"
-  cidr = "10.0.0.0/16"
-
-  azs             = ["${var.aws_region}a", "${var.aws_region}b"]
-  private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
-  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24"]
-
-  enable_nat_gateway = true
-  single_nat_gateway = true
-
-  tags = {
-    Environment = var.environment
-    Project     = "url-shortener"
+  provisioner "local-exec" {
+    # Run kubectl to apply all manifests in the sibling 'kubernetes' folder
+    command = "kubectl apply -f ${path.module}/../kubernetes --kubeconfig=${var.kubeconfig}"
   }
+
+  # NOTE: Destroy-time provisioners cannot reference module variables in
+  # Terraform. To avoid invalid references, we do not run kubectl delete
+  # automatically during `terraform destroy`. To remove the manifests run:
+  #
+  #   kubectl delete -f ../kubernetes --kubeconfig=~/.kube/config
+  #
+  # This keeps the Terraform config simple and avoids potential dependency
+  # cycles during destroy.
+}
+
+output "local_apply_info" {
+  value = "If apply_manifests=true, kubectl was executed against ${var.kubeconfig}. Ensure a local Kubernetes cluster (minikube, kind, Docker Desktop) is running. To skip applying manifests use -var='apply_manifests=false'."
 }
