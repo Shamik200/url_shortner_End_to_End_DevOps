@@ -2,14 +2,14 @@ FROM node:18-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy package files from frontend folder
+COPY frontend/package*.json ./
 
 # Install dependencies
 RUN npm install
 
 # Copy application code
-COPY . .
+COPY frontend/. .
 
 # Build the application
 RUN npm run build
@@ -19,9 +19,6 @@ FROM nginx:alpine
 
 # Copy built files from builder stage
 COPY --from=builder /app/build /usr/share/nginx/html
-
-# Copy custom nginx config if needed
-# COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 
